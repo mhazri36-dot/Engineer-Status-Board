@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Engineer Field Status Board</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom scrollbar for sleek TV/monitor look */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    /* Ensure QR code image fits cleanly inside its container */
+    #qrcode img, #qrcode canvas {
+      margin: 0 auto;
+      border-radius: 0.375rem;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden transition-all duration-300">
+    <div id="toast-inner" class="flex items-center gap-2.5 px-5 py-3 rounded-xl shadow-2xl border text-sm font-medium bg-emerald-950/95 border-emerald-500/40 text-emerald-200 backdrop-blur-md">
+      <svg id="toast-icon" class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+      </svg>
+      <span id="toast-message">Status updated!</span>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 1. DASHBOARD DISPLAY MODE (TV / Monitor View)              -->
+  <!-- ========================================================= -->
+  <div id="dashboard-view" class="min-h-screen flex flex-col p-4 sm:p-6 lg:p-8 max-w-[1920px] mx-auto gap-5">
+
+    <!-- Top Header -->
+    <header class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl">
+      <!-- Brand / Title & Live Clock -->
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center gap-3">
+          <div class="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.8)] animate-pulse"></div>
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white">
+            Engineer Field Status Board
+          </h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-400 text-sm sm:text-base font-medium pl-6">
+          <span id="live-date">Loading date...</span>
+          <span class="hidden sm:inline text-slate-700">•</span>
+          <span id="live-clock" class="text-sky-400 font-semibold tabular-nums">--:--:--</span>
+          <span class="hidden sm:inline text-slate-700">•</span>
+          <span id="sync-status" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+            Connecting...
+          </span>
+        </div>
+      </div>
+
+      <!-- Right Controls + Compact QR Widget -->
+      <div class="flex flex-wrap sm:flex-nowrap items-center gap-4 w-full lg:w-auto justify-between lg:justify-end">
+        <!-- Quick Actions -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btn-open-settings" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 text-sm font-semibold transition cursor-pointer">
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+            Edit Names
+          </button>
+
+          <button id="btn-copy-link" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 text-sm font-semibold transition cursor-pointer">
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+            </svg>
+            Copy Link
+          </button>
+
+          <button id="btn-switch-update" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-95 text-white shadow-lg shadow-sky-900/30 text-sm font-semibold transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+            </svg>
+            Update View
+          </button>
+        </div>
+
+        <!-- QR Code Card -->
+        <div class="flex items-center gap-3 bg-slate-950/80 border border-slate-800 rounded-xl p-2 pr-3 shrink-0">
+          <div class="w-[80px] h-[80px] bg-white rounded-lg p-1 flex items-center justify-center shrink-0">
+            <div id="qrcode" class="w-full h-full flex items-center justify-center"></div>
+          </div>
+          <div class="hidden sm:flex flex-col">
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Scan to Update</span>
+            <span class="text-xs text-slate-400 mt-0.5 max-w-[110px] leading-snug">Open on phone to update status</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Summary Stats Bar -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between">
+        <span class="text-xs sm:text-sm font-medium text-slate-400">Total Engineers</span>
+        <span id="stat-total" class="text-xl sm:text-2xl font-extrabold text-white tabular-nums">12</span>
+      </div>
+      <div class="bg-slate-900/80 border border-emerald-500/25 rounded-xl px-4 py-3 flex items-center justify-between">
+        <span class="text-xs sm:text-sm font-medium text-emerald-300">In Office</span>
+        <span id="stat-office" class="text-xl sm:text-2xl font-extrabold text-emerald-400 tabular-nums">0</span>
+      </div>
+      <div class="bg-slate-900/80 border border-sky-500/25 rounded-xl px-4 py-3 flex items-center justify-between">
+        <span class="text-xs sm:text-sm font-medium text-sky-300">At Customer Site</span>
+        <span id="stat-field" class="text-xl sm:text-2xl font-extrabold text-sky-400 tabular-nums">0</span>
+      </div>
+      <div class="bg-slate-900/80 border border-amber-500/25 rounded-xl px-4 py-3 flex items-center justify-between">
+        <span class="text-xs sm:text-sm font-medium text-amber-300">On Leave / WFH</span>
+        <span id="stat-leave" class="text-xl sm:text-2xl font-extrabold text-amber-400 tabular-nums">0</span>
+      </div>
+    </section>
+
+    <!-- Main 3-Column Tables (Split into 2 Groups of 6) -->
+    <main class="flex-1 grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-5">
+      <!-- Group 1: Engineers 1 - 6 -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+        <!-- Table Header -->
+        <div class="grid grid-cols-12 gap-2 px-4 sm:px-5 py-3.5 bg-slate-800/80 border-b border-slate-700/80 text-xs font-bold uppercase tracking-wider text-slate-300">
+          <div class="col-span-4 flex items-center gap-2">
+            <svg class="w-4 h-4 text-slate-400 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+            </svg>
+            Engineer's Name
+          </div>
+          <div class="col-span-5 flex items-center gap-2">
+            <svg class="w-4 h-4 text-slate-400 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+            </svg>
+            Customer
+          </div>
+          <div class="col-span-3 flex items-center justify-end sm:justify-start gap-2">
+            <svg class="w-4 h-4 text-slate-400 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+            Back to Office
+          </div>
+        </div>
+        <!-- Table Body (Rows 1-6) -->
+        <div id="board-rows-left" class="divide-y divide-slate-800/80 flex-1 flex flex-col justify-between">
+          <div class="p-8 text-center text-slate-400">Loading engineer board...</div>
+        </div>
+      </section>
+
+      <!-- Group 2: Engineers 7 - 12 -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+        <!-- Table Header -->
+        <div class="grid grid-cols-12 gap-2 px-4 sm:px-5 py-3.5 bg-slate-800/80 border-b border-slate-700/80 text-xs font-bold uppercase tracking-wider text-slate-300">
+          <div class="col-span-4 flex items-center gap-2">
+            <svg class="w-4 h-4 text-slate-400 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+            </svg>
+            Engineer's Name
+          </div>
+          <div class="col-span-5 flex items-center gap-2">
+            <svg class="w-4 h-4 text-slate-400 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+            </svg>
+            Customer
+          </div>
+          <div class="col-span-3 flex items-center justify-end sm:justify-start gap-2">
+            <svg class="w-4 h-4 text-slate-400 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+            Back to Office
+          </div>
+        </div>
+        <!-- Table Body (Rows 7-12) -->
+        <div id="board-rows-right" class="divide-y divide-slate-800/80 flex-1 flex flex-col justify-between">
+          <div class="p-8 text-center text-slate-400">Loading engineer board...</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Legend -->
+    <footer class="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-slate-400 px-2">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>In Office</span>
+        <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>Visiting Customer</span>
+        <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Returning Today / On Leave</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-slate-500">Update URL:</span>
+        <code id="update-url-preview" class="text-sky-400/90 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded text-xs truncate max-w-[260px] sm:max-w-md"></code>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 2. MOBILE UPDATE MODE (?mode=update)                      -->
+  <!-- ========================================================= -->
+  <div id="update-view" class="hidden min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-8 flex flex-col gap-6">
+      <!-- Mobile Header -->
+      <div class="text-center">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-400 mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+          </svg>
+        </div>
+        <h2 class="text-2xl font-bold text-white">Update Your Status</h2>
+        <p class="text-sm text-slate-400 mt-1">Changes sync instantly to the office monitor</p>
+      </div>
+
+      <!-- Update Form -->
+      <form id="update-form" class="flex flex-col gap-5">
+        <!-- Select Engineer -->
+        <div>
+          <label for="select-engineer" class="block text-sm font-semibold text-slate-300 mb-2">
+            Engineer's Name
+          </label>
+          <select id="select-engineer" required class="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-base font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition">
+            <option value="" disabled selected>Select your name...</option>
+          </select>
+        </div>
+
+        <!-- Customer Input + Quick Presets -->
+        <div>
+          <label for="input-customer" class="block text-sm font-semibold text-slate-300 mb-2">
+            Customer / Location
+          </label>
+          <input id="input-customer" type="text" placeholder="e.g. Petronas KLCC or In Office" class="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-base placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition" />
+          <div class="flex flex-wrap gap-2 mt-2.5">
+            <button type="button" data-preset="In Office" class="preset-btn px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition cursor-pointer">
+              In Office
+            </button>
+            <button type="button" data-preset="On Leave" class="preset-btn px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold transition cursor-pointer">
+              On Leave
+            </button>
+            <button type="button" data-preset="Work From Home" class="preset-btn px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-semibold transition cursor-pointer">
+              WFH
+            </button>
+          </div>
+        </div>
+
+        <!-- Back to Office Date -->
+        <div>
+          <label for="input-return-date" class="block text-sm font-semibold text-slate-300 mb-2">
+            Back to Office (Expected Date)
+          </label>
+          <input id="input-return-date" type="date" class="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-base focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition [color-scheme:dark]" />
+          <p class="text-xs text-slate-500 mt-1.5">Leave blank if currently In Office.</p>
+        </div>
+
+        <!-- Submit Button -->
+        <button id="btn-submit-status" type="submit" class="w-full py-4 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-sky-900/40 transition cursor-pointer">
+          Update Status
+        </button>
+      </form>
+
+      <!-- Back to Dashboard Link -->
+      <div class="pt-2 border-t border-slate-800 text-center">
+        <button id="btn-back-dashboard" type="button" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-400 hover:text-white transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+          </svg>
+          View Full Board
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 3. SETTINGS MODAL (Rename the 12 Engineers)               -->
+  <!-- ========================================================= -->
+  <div id="settings-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+        <div>
+          <h3 class="text-lg font-bold text-white">Edit Engineer Names</h3>
+          <p class="text-xs text-slate-400">Update the 12 names displayed on the whiteboard</p>
+        </div>
+        <button id="btn-close-settings" type="button" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div id="settings-fields" class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto">
+        <!-- 12 name inputs injected via JS -->
+      </div>
+      <div class="flex items-center justify-end gap-3 px-6 py-4 bg-slate-950/60 border-t border-slate-800">
+        <button id="btn-cancel-settings" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition cursor-pointer">
+          Cancel
+        </button>
+        <button id="btn-save-settings" type="button" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold shadow-lg transition cursor-pointer">
+          Save Names
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase + App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Environment-provided Firebase configuration
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'engineer-status-board';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    // Default 12 engineers seed data
+    const DEFAULT_ENGINEERS = [
+      { id: "eng_01", order: 1, name: "Ahmad Razak", customer: "Petronas Digital", returnDate: "2026-12-24" },
+      { id: "eng_02", order: 2, name: "Wei Jie Tan", customer: "In Office", returnDate: "" },
+      { id: "eng_03", order: 3, name: "Kavitha Nair", customer: "Tenaga Nasional Bhd", returnDate: "2026-12-23" },
+      { id: "eng_04", order: 4, name: "Daniel Lim", customer: "In Office", returnDate: "" },
+      { id: "eng_05", order: 5, name: "Siti Nurhaliza", customer: "TM One Data Center", returnDate: "2026-12-26" },
+      { id: "eng_06", order: 6, name: "Arjun Krishnan", customer: "Maybank Tower", returnDate: "2026-12-24" },
+      { id: "eng_07", order: 7, name: "Mei Ling Chong", customer: "In Office", returnDate: "" },
+      { id: "eng_08", order: 8, name: "Faizul Hakim", customer: "Axiata Enterprise", returnDate: "2026-12-25" },
+      { id: "eng_09", order: 9, name: "Priya Menon", customer: "On Leave", returnDate: "2026-12-28" },
+      { id: "eng_10", order: 10, name: "Jason Wong", customer: "In Office", returnDate: "" },
+      { id: "eng_11", order: 11, name: "Hafizuddin Ali", customer: "CelcomDigi HQ", returnDate: "2026-12-23" },
+      { id: "eng_12", order: 12, name: "Rachel Goh", customer: "In Office", returnDate: "" }
+    ];
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let engineersData = [...DEFAULT_ENGINEERS];
+    let engineersColRef = null;
+
+    // UI Elements
+    const dashboardView = document.getElementById('dashboard-view');
+    const updateView = document.getElementById('update-view');
+    const boardRowsLeftEl = document.getElementById('board-rows-left');
+    const boardRowsRightEl = document.getElementById('board-rows-right');
+    const syncStatusEl = document.getElementById('sync-status');
+    const selectEngineer = document.getElementById('select-engineer');
+    const inputCustomer = document.getElementById('input-customer');
+    const inputReturnDate = document.getElementById('input-return-date');
+    const updateForm = document.getElementById('update-form');
+    const settingsModal = document.getElementById('settings-modal');
+    const settingsFields = document.getElementById('settings-fields');
+
+    // Helper: Get Today's YYYY-MM-DD in local time
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // Helper: Format YYYY-MM-DD to readable date (e.g. "Dec 24, 2026" or "Today")
+    function formatReturnDate(dateStr, customer) {
+      const c = (customer || '').trim().toLowerCase();
+      if (!dateStr) {
+        if (!c || c === 'in office') return 'In Office';
+        return 'TBD';
+      }
+      if (dateStr === getTodayISO()) return 'Today';
+      try {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      } catch {
+        return dateStr;
+      }
+    }
+
+    // Helper: Show Toast
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toast-inner');
+      const msg = document.getElementById('toast-message');
+      const icon = document.getElementById('toast-icon');
+
+      msg.textContent = message;
+      if (isError) {
+        inner.className = "flex items-center gap-2.5 px-5 py-3 rounded-xl shadow-2xl border text-sm font-medium bg-rose-950/95 border-rose-500/40 text-rose-200 backdrop-blur-md";
+        icon.setAttribute('class', "w-5 h-5 text-rose-400 shrink-0");
+        icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>`;
+      } else {
+        inner.className = "flex items-center gap-2.5 px-5 py-3 rounded-xl shadow-2xl border text-sm font-medium bg-emerald-950/95 border-emerald-500/40 text-emerald-200 backdrop-blur-md";
+        icon.setAttribute('class', "w-5 h-5 text-emerald-400 shrink-0");
+        icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>`;
+      }
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    // Live Clock & Date
+    function startClock() {
+      const dateEl = document.getElementById('live-date');
+      const clockEl = document.getElementById('live-clock');
+      const update = () => {
+        const now = new Date();
+        dateEl.textContent = now.toLocaleDateString('en-US', {
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+        });
+        clockEl.textContent = now.toLocaleTimeString('en-US', {
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+        });
+      };
+      update();
+      setInterval(update, 1000);
+    }
+
+    // Generate QR Code pointing to current URL + ?mode=update
+    function getUpdateUrl() {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('mode', 'update');
+        return url.toString();
+      } catch {
+        return window.location.href.split('?')[0] + '?mode=update';
+      }
+    }
+
+    function initQRCode() {
+      const updateUrl = getUpdateUrl();
+      const previewEl = document.getElementById('update-url-preview');
+      if (previewEl) previewEl.textContent = updateUrl;
+      const qrContainer = document.getElementById('qrcode');
+      if (!qrContainer) return;
+      qrContainer.innerHTML = '';
+      try {
+        new QRCode(qrContainer, {
+          text: updateUrl,
+          width: 80,
+          height: 80,
+          colorDark: "#0f172a",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (e) {
+        // Fallback if QR library fails
+        const img = document.createElement('img');
+        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(updateUrl)}`;
+        img.alt = "QR Code";
+        img.className = "w-full h-full object-contain";
+        qrContainer.appendChild(img);
+      }
+    }
+
+    // Copy Link (using execCommand for iframe compatibility)
+    document.getElementById('btn-copy-link').addEventListener('click', () => {
+      const url = getUpdateUrl();
+      const temp = document.createElement('textarea');
+      temp.value = url;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('Update link copied to clipboard!');
+      } catch {
+        showToast('Could not copy link automatically.', true);
+      }
+      document.body.removeChild(temp);
+    });
+
+    // View Switching
+    function setMode(mode) {
+      if (mode === 'update') {
+        dashboardView.classList.add('hidden');
+        updateView.classList.remove('hidden');
+        populateEngineerDropdown();
+      } else {
+        updateView.classList.add('hidden');
+        dashboardView.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('btn-switch-update')?.addEventListener('click', () => setMode('update'));
+    document.getElementById('btn-back-dashboard')?.addEventListener('click', () => setMode('dashboard'));
+
+    // Render 3-Column Dashboard Table (Split into 2 Groups of 6)
+    function renderBoard() {
+      const sorted = [...engineersData].sort((a, b) => (a.order || 0) - (b.order || 0));
+      const todayISO = getTodayISO();
+
+      let countOffice = 0;
+      let countField = 0;
+      let countLeave = 0;
+
+      const buildRowHtml = (eng) => {
+        const rawCustomer = (eng.customer || '').trim();
+        const lower = rawCustomer.toLowerCase();
+        const isOffice = !rawCustomer || lower === 'in office';
+        const isLeave = lower.includes('leave') || lower.includes('mc') || lower.includes('vacation') || lower === 'wfh' || lower.includes('work from home');
+        const isReturningToday = !isOffice && !isLeave && eng.returnDate === todayISO;
+
+        if (isOffice) countOffice++;
+        else if (isLeave) countLeave++;
+        else countField++;
+
+        // Styling per status
+        let rowBorder = "border-l-4 border-l-sky-500";
+        let customerBadge = `<span class="inline-flex items-center gap-2 text-sm sm:text-base lg:text-lg font-semibold text-white min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
+          <span class="truncate">${escapeHtml(rawCustomer)}</span>
+        </span>`;
+        let datePill = `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs sm:text-sm font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 whitespace-nowrap">${formatReturnDate(eng.returnDate, rawCustomer)}</span>`;
+
+        if (isOffice) {
+          rowBorder = "border-l-4 border-l-emerald-500";
+          customerBadge = `<span class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs sm:text-sm font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            In Office
+          </span>`;
+          datePill = `<span class="text-slate-500 font-medium text-sm sm:text-base">—</span>`;
+        } else if (isLeave) {
+          rowBorder = "border-l-4 border-l-amber-500";
+          customerBadge = `<span class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs sm:text-sm font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 truncate">
+            <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+            <span class="truncate">${escapeHtml(rawCustomer)}</span>
+          </span>`;
+          datePill = `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs sm:text-sm font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap">${formatReturnDate(eng.returnDate, rawCustomer)}</span>`;
+        } else if (isReturningToday) {
+          rowBorder = "border-l-4 border-l-amber-400";
+          datePill = `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs sm:text-sm font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40 animate-pulse whitespace-nowrap">Today</span>`;
+        }
+
+        return `
+          <div class="grid grid-cols-12 gap-2 items-center px-4 sm:px-5 py-3 flex-1 hover:bg-slate-800/40 transition ${rowBorder}">
+            <div class="col-span-4 flex items-center gap-2.5 min-w-0">
+              <span class="hidden sm:inline-flex items-center justify-center w-6 h-6 rounded-md bg-slate-800 text-slate-400 text-xs font-bold shrink-0">
+                ${eng.order || ''}
+              </span>
+              <span class="text-sm sm:text-base lg:text-lg font-bold text-slate-100 truncate">
+                ${escapeHtml(eng.name)}
+              </span>
+            </div>
+            <div class="col-span-5 min-w-0 flex items-center">
+              ${customerBadge}
+            </div>
+            <div class="col-span-3 flex items-center justify-end sm:justify-start">
+              ${datePill}
+            </div>
+          </div>
+        `;
+      };
+
+      const leftGroup = sorted.slice(0, 6);
+      const rightGroup = sorted.slice(6, 12);
+
+      boardRowsLeftEl.innerHTML = leftGroup.map(buildRowHtml).join('');
+      boardRowsRightEl.innerHTML = rightGroup.map(buildRowHtml).join('');
+
+      const statTotal = document.getElementById('stat-total');
+      const statOffice = document.getElementById('stat-office');
+      const statField = document.getElementById('stat-field');
+      const statLeave = document.getElementById('stat-leave');
+      if (statTotal) statTotal.textContent = sorted.length;
+      if (statOffice) statOffice.textContent = countOffice;
+      if (statField) statField.textContent = countField;
+      if (statLeave) statLeave.textContent = countLeave;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Populate Mobile Dropdown
+    function populateEngineerDropdown() {
+      const currentVal = selectEngineer.value;
+      const sorted = [...engineersData].sort((a, b) => (a.order || 0) - (b.order || 0));
+      selectEngineer.innerHTML = `<option value="" disabled ${!currentVal ? 'selected' : ''}>Select your name...</option>` +
+        sorted.map(eng => `<option value="${eng.id}" ${eng.id === currentVal ? 'selected' : ''}>${escapeHtml(eng.name)}</option>`).join('');
+    }
+
+    // Auto-fill fields when engineer selected
+    selectEngineer.addEventListener('change', () => {
+      const eng = engineersData.find(e => e.id === selectEngineer.value);
+      if (eng) {
+        inputCustomer.value = eng.customer || 'In Office';
+        inputReturnDate.value = eng.returnDate || '';
+      }
+    });
+
+    // Quick preset buttons
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const preset = btn.dataset.preset;
+        inputCustomer.value = preset;
+        if (preset === 'In Office') {
+          inputReturnDate.value = '';
+        }
+      });
+    });
+
+    // Submit Mobile Status Update
+    updateForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = selectEngineer.value;
+      if (!id) {
+        showToast('Please select your name first.', true);
+        return;
+      }
+      const customerVal = inputCustomer.value.trim() || 'In Office';
+      const returnDateVal = customerVal.toLowerCase() === 'in office' ? '' : (inputReturnDate.value || '');
+      const existing = engineersData.find(x => x.id === id);
+      if (!existing) return;
+
+      const updatedDoc = {
+        ...existing,
+        customer: customerVal,
+        returnDate: returnDateVal,
+        updatedAt: Date.now()
+      };
+
+      const btn = document.getElementById('btn-submit-status');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        if (db && currentUser && engineersColRef) {
+          await setDoc(doc(engineersColRef, id), updatedDoc);
+        } else {
+          // Local fallback
+          engineersData = engineersData.map(x => x.id === id ? updatedDoc : x);
+          renderBoard();
+        }
+        showToast(`${existing.name}'s status updated!`);
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to save update. Please try again.', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Update Status';
+      }
+    });
+
+    // Settings Modal (Edit Names)
+    function openSettingsModal() {
+      const sorted = [...engineersData].sort((a, b) => (a.order || 0) - (b.order || 0));
+      settingsFields.innerHTML = sorted.map(eng => `
+        <div class="flex items-center gap-2">
+          <span class="w-7 text-xs font-bold text-slate-500 text-right">${eng.order}.</span>
+          <input type="text" data-eng-id="${eng.id}" value="${escapeHtml(eng.name)}"
+            class="name-edit-input flex-1 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+      `).join('');
+      settingsModal.classList.remove('hidden');
+      settingsModal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+    }
+
+    document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
+    document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
+    document.getElementById('btn-cancel-settings').addEventListener('click', closeSettingsModal);
+
+    document.getElementById('btn-save-settings').addEventListener('click', async () => {
+      const inputs = document.querySelectorAll('.name-edit-input');
+      const saveBtn = document.getElementById('btn-save-settings');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+
+      try {
+        const updates = [];
+        inputs.forEach(input => {
+          const id = input.dataset.engId;
+          const newName = input.value.trim();
+          const existing = engineersData.find(x => x.id === id);
+          if (existing && newName && newName !== existing.name) {
+            updates.push({ ...existing, name: newName });
+          }
+        });
+
+        if (db && currentUser && engineersColRef) {
+          for (const item of updates) {
+            await setDoc(doc(engineersColRef, item.id), item);
+          }
+        } else {
+          updates.forEach(item => {
+            engineersData = engineersData.map(x => x.id === item.id ? item : x);
+          });
+          renderBoard();
+          populateEngineerDropdown();
+        }
+        closeSettingsModal();
+        showToast('Engineer names updated!');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to save names.', true);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Names';
+      }
+    });
+
+    // Initialize Firebase & Real-Time Sync
+    async function initApp() {
+      startClock();
+      initQRCode();
+
+      // Check URL param for initial mode
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'update') {
+        setMode('update');
+      }
+
+      // Render immediately with defaults so screen isn't blank
+      renderBoard();
+      populateEngineerDropdown();
+
+      if (!firebaseConfig) {
+        syncStatusEl.textContent = 'Local Preview Mode';
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // RULE 3: Authenticate FIRST before any Firestore operations
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) return;
+
+        // RULE 1: Strict public data path
+        engineersColRef = collection(db, 'artifacts', appId, 'public', 'data', 'engineers');
+
+        // Seed initial 12 engineers if collection is empty
+        const snap = await getDocs(engineersColRef);
+        if (snap.empty) {
+          for (const eng of DEFAULT_ENGINEERS) {
+            await setDoc(doc(engineersColRef, eng.id), eng);
+          }
+        }
+
+        // RULE 2: Simple collection query, sort in JS memory
+        onSnapshot(
+          engineersColRef,
+          (snapshot) => {
+            const items = [];
+            snapshot.forEach(d => items.push({ id: d.id, ...d.data() }));
+            if (items.length > 0) {
+              engineersData = items.sort((a, b) => (a.order || 0) - (b.order || 0));
+              renderBoard();
+              populateEngineerDropdown();
+            }
+            syncStatusEl.textContent = 'Live Cloud Sync';
+            syncStatusEl.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-950/60 text-emerald-300 border border-emerald-500/30';
+          },
+          (error) => {
+            console.error('Firestore snapshot error:', error);
+            syncStatusEl.textContent = 'Sync Issue';
+            syncStatusEl.className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-950/60 text-rose-300 border border-rose-500/30';
+          }
+        );
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        syncStatusEl.textContent = 'Offline Mode';
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
